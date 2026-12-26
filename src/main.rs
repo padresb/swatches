@@ -1,3 +1,4 @@
+mod help;
 mod book;
 mod color;
 mod editor;
@@ -8,6 +9,22 @@ use book::Book;
 use editor::{Editor, Space};
 use std::{fs, io, path::Path, sync::mpsc::RecvTimeoutError, time::{Instant, Duration}};
 use violet::{Screen, faceplate::Typography, device::{TOUCH_DOWN, TOUCH_MOVE, TOUCH_UP}};
+
+pub const SUBTITLE: &str = "Create and explore color palettes";
+pub const GUIDE: &[(&str, &str)] = &[
+    ("Build around one color",
+     "Tap a lock to keep a favorite color. Tap Regenerate to change the others. Undo brings the previous palette back."),
+    ("Try a harmony",
+     "Use the arrows below the colors. Complementary pairs opposite hues. Triadic spaces three hues evenly. Monochrome explores shades of one hue."),
+    ("Fine-tune a swatch",
+     "Tap a color. Adjust lightness, color intensity and hue in OKLCH, move the RGB sliders or enter a hex code. Tap Done."),
+    ("Check readability",
+     "The badges compare black and white text on your color. For regular text, look for AA or AAA."),
+    ("Sample a photo",
+     "Choose Camera and take a photo. Tap a color in the image, then confirm with Done. The photo is never saved."),
+    ("Keep your work",
+     "Save up to eight palettes. Tap Saved to reopen one. Export CSS writes the five colors to /data/swatches/."),
+];
 
 const FOLDER: &str = "/data/swatches";
 #[derive(Clone, Copy, Eq, PartialEq, Debug)]
@@ -182,9 +199,12 @@ fn main() -> io::Result<()> {
     let dir = Path::new(FOLDER);
     let mut app = App::new(Book::load(&fs::read_to_string(dir.join("book")).unwrap_or_default()));
     let mut dirty = true;
+    let mut guide = help::Guide::default();
     loop {
+        dirty |= guide.tick();
         if dirty {
-            view::draw(&app, &mut canvas, &fonts);
+            if !guide.open() { view::draw(&app, &mut canvas, &fonts); }
+            guide.draw(&mut canvas, &fonts);
             screen.show_all(&canvas);
             dirty = false;
         }
@@ -201,14 +221,22 @@ fn main() -> io::Result<()> {
                 continue;
             }
         }
-        match events.recv_timeout(wait) {
+        match events.recv_timeout(guide.wait(wait)) {
             Ok(e) if e.low_memory() && app.page == Page::Camera => {
                 app.capture = None;
                 app.photo = None;
                 app.camera_error = Some("Low memory. Use the sliders.");
                 dirty = true;
             }
-            Ok(e) if e.focus_gained() => { app.pressed = None; dirty = true; }
+            Ok(e) if e.kind == violet::device::LIFECYCLE => {
+                if e.value == violet::device::QUIT { return Ok(()); }
+                guide.cancel_touch();
+                app.pressed = None;
+                dirty |= e.focus_gained();
+            }
+            Ok(e) if guide.handle(&e, app.page == Page::Palette && app.pressed.is_none()) => {
+                dirty = true;
+            }
             Ok(e) if e.kind == TOUCH_DOWN => { app.down(e.x, e.y); dirty = true; }
             Ok(e) if e.kind == TOUCH_MOVE => { dirty |= app.drag(e.x); }
             Ok(e) if e.kind == TOUCH_UP => {

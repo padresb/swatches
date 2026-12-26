@@ -1,8 +1,24 @@
 # Color Swatches for VioletOS
 
+**Create and explore color palettes.**
+
+Tap the **ⓘ** button at the top right of the main screen for a short guide with examples. Scroll to read more. Tap Back or swipe right from the left edge to return.
+
+<img src="preview.png" width="245" alt="Color Swatches in Violet Agent Preview"> <img src="guide.png" width="245" alt="First steps in the Color Swatches guide">
+
+[Download v0.2.0](https://github.com/padresb/swatches/releases/tag/v0.2.0) · [VioletOS mission #191](https://github.com/Immortal-Protocols/VioletOS/issues/191)
+
+The two screens above are from the AArch64 build in Violet Agent Preview. All 20 host tests passed. The guide works offline and requires no additional permissions.
+
+## Get started
+
 Start with five colors. Tap the lock on any you want to keep. **Regenerate** replaces the others and **Undo** brings the previous palette back.
 
+<details><summary>Earlier examples from v0.1.0</summary>
+
 <img src="palette.png" width="295" alt="Five-color palette with teal locked"> <img src="edit.png" width="295" alt="OKLCH sliders and black and white text contrast ratings">
+
+</details>
 
 ## Working with a palette
 
@@ -24,6 +40,6 @@ cargo test --offline -p swatches
 
 Use the packaged program emitted by the build so it includes the camera manifest. No network access is requested.
 
-The host tests cover all 32 lock combinations, undo, saving, export, 4,096 sRGB round trips, gamut limits, contrast ratios, gestures and simulated camera frames. The screens above are host renders. The AArch64 executable passed Violet's build checks. Camera quality and interactions on a phone remain unverified.
+The host tests cover all 32 lock combinations, undo, saving, export, 4,096 sRGB round trips, gamut limits, contrast ratios, gestures and simulated camera frames. The earlier examples are host renders. The AArch64 executable passed Violet's build checks. Camera quality and interactions on a phone remain unverified.
 
 Built by [@padresb](https://github.com/padresb) for [Immortal-Protocols/VioletOS#191](https://github.com/Immortal-Protocols/VioletOS/issues/191).

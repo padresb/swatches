@@ -18,9 +18,11 @@ pub fn hit(app: &App, x: i32, y: i32) -> Option<Action> {
     if !(0..360).contains(&x) { return None; }
     if (30..80).contains(&y) {
         if x < 85 { return Some(if app.page == Page::Palette { Camera } else { Cancel }); }
+        if app.page == Page::Palette {
+            return (238..310).contains(&x).then_some(Library);
+        }
         if x > 275 {
             return match app.page {
-                Page::Palette => Some(Library),
                 Page::Edit => Some(Apply),
                 Page::Saved if !app.book.saved.is_empty() => Some(Remove),
                 _ => None,
@@ -197,15 +199,25 @@ fn library(app: &App, c: &mut Canvas, f: &Typography) {
 pub fn draw(app: &App, c: &mut Canvas, f: &Typography) {
     st::page(c);
     let (left,title,right,hint) = match app.page {
-        Page::Palette => ("Camera","Swatches","Saved","Tap a color to edit or a lock to keep it"),
+        Page::Palette => ("Camera","Swatches","Saved",
+            if app.book.now.locks.iter().all(|&v| v) { "Unlock a color to regenerate it" }
+            else if app.book.now.locks.contains(&true) { "Regenerate changes only unlocked colors" }
+            else if !app.book.can_undo() && app.book.saved.is_empty() { "Lock one color, then tap Regenerate" }
+            else { "Tap a color to edit or a lock to keep it" }),
         Page::Edit => ("Cancel","Edit color","Done",if app.editor.space == Space::Hex { "Enter three or six hex digits" } else { "WCAG 2.1 contrast against this color" }),
         Page::Saved => ("Back","Saved",if app.book.saved.is_empty() { "" } else if app.removing { "Done" } else { "Remove" },
                        if app.removing { "Tap a palette twice to remove it" } else { "Choose a palette to restore its colors and locks" }),
         Page::Camera => ("Cancel","Camera","","The photo stays in memory and is never saved"),
     };
-    st::name(c,f,title,st::NAME_TOP);
-    st::words_centred(c,f,left,43.,49.,st::INK);
-    st::words_centred(c,f,right,317.,49.,st::INK);
+    if app.page == Page::Palette {
+        crate::help::header_ink(c,f,title,crate::SUBTITLE,st::INK,GREY);
+        st::words_centred(c,f,left,43.,35.,st::INK);
+        st::words_centred(c,f,right,274.,35.,st::INK);
+    } else {
+        st::name(c,f,title,st::NAME_TOP);
+        st::words_centred(c,f,left,43.,49.,st::INK);
+        st::words_centred(c,f,right,317.,49.,st::INK);
+    }
     match app.page {
         Page::Palette => palette(app,c,f),
         Page::Edit => editor(app,c,f),

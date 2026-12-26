@@ -19,7 +19,7 @@ fn palette_gestures_keep_a_locked_color_through_undo_save_and_reopen() {
     assert_eq!(app.book.now,first);
     tap(&mut app,160,1320);
     tap(&mut app,443,1180);
-    tap(&mut app,628,113);
+    tap(&mut app,548,100);
     tap(&mut app,240,230);
     assert_eq!(app.book.now,first);
     assert_eq!(app.page,Page::Palette);
@@ -160,4 +160,17 @@ fn camera_failure_preserves_the_color_being_edited() {
     assert_eq!(app.page,Page::Edit);
     assert_eq!(app.editor.rgb,old);
     assert!(app.camera_error.is_none());
+}
+
+#[test]
+fn guide_and_saved_have_independent_targets() {
+    let mut app = App::new(Book::default());
+    let first = app.book.now;
+    assert_eq!(view::hit(&app,668,100),None);
+    tap(&mut app,548,92);
+    assert_eq!(app.page,Page::Saved);
+    assert_eq!(app.book.now,first);
+    assert!(app.capture.is_none());
+    tap(&mut app,86,106);
+    assert_eq!(app.page,Page::Palette);
 }
